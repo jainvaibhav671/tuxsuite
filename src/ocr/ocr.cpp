@@ -1,23 +1,90 @@
 #include <QApplication>
 #include <QWidget>
 #include <QVBoxLayout>
+#include <QHBoxLayout>
 #include <QTextEdit>
 #include <QPushButton>
-#include <QProgressBar>
 #include <QLabel>
 #include <QClipboard>
-#include <QMessageBox>
 #include <QTimer>
+#include <QThread>
 #include <tesseract/baseapi.h>
 #include <leptonica/allheaders.h>
 #include "../common/screenshot.hpp"
 #include <iostream>
 
+struct OCRResult {
+    QString text;
+    float confidence = 0;
+    bool cancelled = false;
+    bool failed = false;
+    QString error;
+};
+
+static PIX* qImageToPix(const QImage& image) {
+    QImage converted = image.convertToFormat(QImage::Format_RGB888);
+    PIX* pix = pixCreate(converted.width(), converted.height(), 32);
+
+    for (int y = 0; y < converted.height(); y++) {
+        const uchar* line = converted.constScanLine(y);
+        l_uint32* data = pixGetData(pix);
+        l_int32 wpl = pixGetWpl(pix);
+        l_uint32* prow = data + y * wpl;
+        for (int x = 0; x < converted.width(); x++) {
+            l_int32 r = line[x * 3];
+            l_int32 g = line[x * 3 + 1];
+            l_int32 b = line[x * 3 + 2];
+            SET_DATA_BYTE(prow + x, COLOR_RED, r);
+            SET_DATA_BYTE(prow + x, COLOR_GREEN, g);
+            SET_DATA_BYTE(prow + x, COLOR_BLUE, b);
+        }
+    }
+    return pix;
+}
+
+static OCRResult runCaptureAndOCR(tesseract::TessBaseAPI* tess) {
+    ScreenshotResult ss = Screenshot::captureRegion();
+
+    if (ss.cancelled) {
+        return { .cancelled = true };
+    }
+
+    if (!ss.ok()) {
+        return { .failed = true, .error = "No supported screenshot backend found." };
+    }
+
+    QImage image(ss.file);
+    Screenshot::removeTempFile(ss.file);
+
+    if (image.isNull()) {
+        return { .failed = true, .error = "Failed to load screenshot." };
+    }
+
+    PIX* pix = qImageToPix(image);
+    if (!pix) {
+        return { .failed = true, .error = "Failed to convert image." };
+    }
+
+    tess->SetImage(pix);
+    char* text = tess->GetUTF8Text();
+    float confidence = tess->MeanTextConf();
+    pixDestroy(&pix);
+
+    if (!text) {
+        return { .failed = true, .error = "No text detected." };
+    }
+
+    QString textResult = QString::fromUtf8(text);
+    delete[] text;
+
+    return { .text = textResult, .confidence = confidence };
+}
+
 class OCRWindow : public QWidget {
     Q_OBJECT
 public:
-    explicit OCRWindow(QWidget* parent = nullptr) : QWidget(parent) {
-        setWindowTitle("PowerCLI - Image to Text");
+    explicit OCRWindow(const OCRResult& result, QWidget* parent = nullptr) : QWidget(parent) {
+        setWindowTitle("TuxSuite - OCR");
         setMinimumSize(600, 500);
 
         auto layout = new QVBoxLayout(this);
@@ -34,110 +101,42 @@ public:
         topLayout->addWidget(m_copyBtn);
         layout->addLayout(topLayout);
 
-        m_status = new QLabel("Initializing...", this);
+        m_status = new QLabel(this);
         layout->addWidget(m_status);
-
-        m_progress = new QProgressBar(this);
-        m_progress->setVisible(false);
-        layout->addWidget(m_progress);
 
         m_output = new QTextEdit(this);
         m_output->setReadOnly(true);
-        m_output->setPlaceholderText("OCR results will appear here...");
         layout->addWidget(m_output);
 
         m_tess = std::make_unique<tesseract::TessBaseAPI>();
         int rc = m_tess->Init(nullptr, "eng");
         if (rc != 0) {
-            m_status->setText("Error: Failed to initialize Tesseract. Ensure 'eng' traineddata is installed.");
             m_tess.reset();
         }
-    }
 
-    void autoStart() {
-        if (!m_tess) return;
-        QTimer::singleShot(500, this, &OCRWindow::captureAndOCR);
+        displayResult(result);
     }
 
 private Q_SLOTS:
     void captureAndOCR() {
-        if (!m_tess) {
-            QMessageBox::warning(this, "Error", "Tesseract not initialized");
-            return;
-        }
-
         m_captureBtn->setEnabled(false);
-        m_progress->setVisible(true);
-        m_progress->setValue(0);
+        m_copyBtn->setEnabled(false);
+        m_status->setText("Capturing...");
 
-        hide();
-        QApplication::processEvents();
+        QThread* thread = new QThread(this);
+        thread->start();
 
-        m_status->setText("Select region...");
-        m_progress->setValue(10);
+        QTimer::singleShot(100, thread, [this, thread]() {
+            OCRResult result = runCaptureAndOCR(m_tess.get());
 
-        ScreenshotResult result = Screenshot::captureRegion();
+            QMetaObject::invokeMethod(this, [this, result]() {
+                displayResult(result);
+            }, Qt::QueuedConnection);
 
-        if (result.cancelled) {
-            showWindow();
-            m_status->setText("Capture cancelled");
-            m_captureBtn->setEnabled(true);
-            m_progress->setVisible(false);
-            return;
-        }
-
-        if (!result.ok()) {
-            showWindow();
-            m_status->setText("Failed to capture screenshot. No supported backend found.");
-            m_captureBtn->setEnabled(true);
-            m_progress->setVisible(false);
-            return;
-        }
-
-        m_status->setText("Running OCR...");
-        m_progress->setValue(50);
-
-        QImage image(result.file);
-        Screenshot::removeTempFile(result.file);
-
-        if (image.isNull()) {
-            showWindow();
-            m_status->setText("Failed to load screenshot");
-            m_captureBtn->setEnabled(true);
-            m_progress->setVisible(false);
-            return;
-        }
-
-        PIX* pix = qImageToPix(image);
-        if (!pix) {
-            showWindow();
-            m_status->setText("Failed to convert image");
-            m_captureBtn->setEnabled(true);
-            m_progress->setVisible(false);
-            return;
-        }
-
-        m_tess->SetImage(pix);
-        char* text = m_tess->GetUTF8Text();
-        float confidence = m_tess->MeanTextConf();
-        pixDestroy(&pix);
-
-        if (text) {
-            QString textResult = QString::fromUtf8(text);
-            delete[] text;
-
-            m_output->setText(textResult);
-            m_status->setText(QString("OCR complete (confidence: %1%)").arg(confidence, 0, 'f', 1));
-            m_copyBtn->setEnabled(true);
-            m_captureBtn->setEnabled(true);
-            m_progress->setVisible(false);
-            showWindow();
-        } else {
-            showWindow();
-            m_status->setText("No text detected in region");
-            m_captureBtn->setEnabled(true);
-            m_progress->setVisible(false);
-        }
+            thread->quit();
+            thread->wait();
+            thread->deleteLater();
+        });
     }
 
     void copyToClipboard() {
@@ -145,39 +144,37 @@ private Q_SLOTS:
         m_status->setText("Copied to clipboard");
     }
 
-    void showWindow() {
+private:
+    void displayResult(const OCRResult& result) {
+        if (result.cancelled) {
+            qApp->quit();
+            return;
+        }
+
+        if (result.failed) {
+            m_status->setText("Error: " + result.error);
+            m_captureBtn->setEnabled(true);
+            m_copyBtn->setEnabled(false);
+            m_output->clear();
+            show();
+            raise();
+            activateWindow();
+            return;
+        }
+
+        m_output->setText(result.text);
+        m_status->setText(QString("OCR complete (confidence: %1%)").arg(result.confidence, 0, 'f', 1));
+        m_copyBtn->setEnabled(true);
+        m_captureBtn->setEnabled(true);
         show();
         raise();
         activateWindow();
-    }
-
-private:
-    PIX* qImageToPix(const QImage& image) {
-        QImage converted = image.convertToFormat(QImage::Format_RGB888);
-        PIX* pix = pixCreate(converted.width(), converted.height(), 32);
-
-        for (int y = 0; y < converted.height(); y++) {
-            const uchar* line = converted.constScanLine(y);
-            l_uint32* data = pixGetData(pix);
-            l_int32 wpl = pixGetWpl(pix);
-            l_uint32* prow = data + y * wpl;
-            for (int x = 0; x < converted.width(); x++) {
-                l_int32 r = line[x * 3];
-                l_int32 g = line[x * 3 + 1];
-                l_int32 b = line[x * 3 + 2];
-                SET_DATA_BYTE(prow + x, COLOR_RED, r);
-                SET_DATA_BYTE(prow + x, COLOR_GREEN, g);
-                SET_DATA_BYTE(prow + x, COLOR_BLUE, b);
-            }
-        }
-        return pix;
     }
 
     std::unique_ptr<tesseract::TessBaseAPI> m_tess;
     QPushButton* m_captureBtn;
     QPushButton* m_copyBtn;
     QLabel* m_status;
-    QProgressBar* m_progress;
     QTextEdit* m_output;
 };
 
@@ -187,9 +184,19 @@ void runOCR(int argc, char* argv[]) {
     QApplication app(argc, argv);
     app.setApplicationName("tuxsuite-ocr");
 
-    OCRWindow window;
-    window.show();
-    window.autoStart();
+    auto tess = std::make_unique<tesseract::TessBaseAPI>();
+    if (tess->Init(nullptr, "eng") != 0) {
+        std::cerr << "Failed to initialize Tesseract" << std::endl;
+        return;
+    }
+
+    OCRResult result = runCaptureAndOCR(tess.get());
+
+    if (result.cancelled) {
+        return;
+    }
+
+    OCRWindow window(result);
 
     app.exec();
 }
