@@ -209,9 +209,9 @@ private:
     QString m_currentHex;
 };
 
-#include "main.moc"
+#include "picker.moc"
 
-int main(int argc, char* argv[]) {
+void runPicker(int argc, char* argv[]) {
     QApplication app(argc, argv);
     app.setApplicationName("power-picker");
 
@@ -219,5 +219,5 @@ int main(int argc, char* argv[]) {
     window.show();
     QTimer::singleShot(500, &window, &PickerWindow::startPick);
 
-    return app.exec();
+    app.exec();
 }

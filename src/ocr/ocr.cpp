@@ -181,9 +181,9 @@ private:
     QTextEdit* m_output;
 };
 
-#include "main.moc"
+#include "ocr.moc"
 
-int main(int argc, char* argv[]) {
+void runOCR(int argc, char* argv[]) {
     QApplication app(argc, argv);
     app.setApplicationName("power-ocr");
 
@@ -191,5 +191,5 @@ int main(int argc, char* argv[]) {
     window.show();
     window.autoStart();
 
-    return app.exec();
+    app.exec();
 }

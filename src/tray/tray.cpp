@@ -155,12 +155,12 @@ public:
 
         auto ocrAction = menu->addAction("OCR (Image to Text)");
         connect(ocrAction, &QAction::triggered, this, []() {
-            QProcess::startDetached("power-ocr");
+            QProcess::startDetached("power", {"ocr"});
         });
 
         auto pickerAction = menu->addAction("Color Picker");
         connect(pickerAction, &QAction::triggered, this, []() {
-            QProcess::startDetached("power-picker");
+            QProcess::startDetached("power", {"picker"});
         });
 
         menu->addSeparator();
@@ -232,14 +232,14 @@ private:
     QTimer* m_refreshTimer;
 };
 
-#include "main.moc"
+#include "tray.moc"
 
-int main(int argc, char* argv[]) {
+void runTray(int argc, char* argv[]) {
     QApplication app(argc, argv);
     app.setApplicationName("power-tray");
     app.setQuitOnLastWindowClosed(false);
 
     TrayApp tray;
 
-    return app.exec();
+    app.exec();
 }

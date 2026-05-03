@@ -161,9 +161,9 @@ private:
     ClipboardPoller* m_poller;
 };
 
-#include "main.moc"
+#include "daemon.moc"
 
-int main(int argc, char* argv[]) {
+void runDaemon(int argc, char* argv[]) {
     QApplication app(argc, argv);
     app.setApplicationName("power-daemon");
     app.setOrganizationName("powercli");
@@ -181,9 +181,9 @@ int main(int argc, char* argv[]) {
     QDBusConnection sessionBus = QDBusConnection::sessionBus();
     if (!sessionBus.registerService("org.powercli")) {
         std::cerr << "Failed to register D-Bus service" << std::endl;
-        return 1;
+        return;
     }
 
     std::cout << "power-daemon running on org.powercli/clipboard" << std::endl;
-    return app.exec();
+    app.exec();
 }
