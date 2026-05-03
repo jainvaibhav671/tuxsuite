@@ -163,6 +163,11 @@ public:
             QProcess::startDetached("power", {"picker"});
         });
 
+        auto finderAction = menu->addAction("Find Cursor");
+        connect(finderAction, &QAction::triggered, this, []() {
+            QProcess::startDetached("power", {"cursor-finder"});
+        });
+
         menu->addSeparator();
 
         auto quitAction = menu->addAction("Quit");

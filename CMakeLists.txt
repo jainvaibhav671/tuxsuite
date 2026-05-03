@@ -12,6 +12,9 @@ find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets DBus)
 find_package(Tesseract REQUIRED)
 find_package(SQLite3 REQUIRED)
 
+find_path(X11_INCLUDE_DIR NAMES X11/Xlib.h)
+find_library(X11_LIBRARY NAMES X11)
+
 find_path(LEPTONICA_INCLUDE_DIR NAMES leptonica/allheaders.h)
 find_library(LEPTONICA_LIBRARY NAMES leptonica)
 
@@ -30,6 +33,7 @@ add_executable(power
     src/tray/tray.cpp
     src/ocr/ocr.cpp
     src/picker/picker.cpp
+    src/cursorfinder/cursorfinder.cpp
 )
 target_link_libraries(power PRIVATE
     powerdb
@@ -44,6 +48,10 @@ endif()
 if(LEPTONICA_LIBRARY)
     target_link_libraries(power PRIVATE ${LEPTONICA_LIBRARY})
 endif()
+if(X11_LIBRARY)
+    target_link_libraries(power PRIVATE ${X11_LIBRARY})
+endif()
+target_link_libraries(power PRIVATE dl)
 
 install(TARGETS power DESTINATION bin)
 install(FILES systemd/power-daemon.service systemd/power-tray.service DESTINATION lib/systemd/user)

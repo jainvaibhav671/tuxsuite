@@ -4,6 +4,7 @@ void runDaemon(int argc, char* argv[]);
 void runTray(int argc, char* argv[]);
 void runOCR(int argc, char* argv[]);
 void runPicker(int argc, char* argv[]);
+void runCursorFinder(int argc, char* argv[]);
 
 static void printHelp() {
     std::cout << "TuxSuite - PowerToys for Linux\n"
@@ -11,11 +12,12 @@ static void printHelp() {
               << "Usage: power <command>\n"
               << "\n"
               << "Commands:\n"
-              << "  daemon    Start clipboard monitoring daemon\n"
-              << "  tray      Start system tray icon\n"
-              << "  ocr       Launch screenshot OCR\n"
-              << "  picker    Launch color picker\n"
-              << "  help      Show this help message\n";
+              << "  daemon          Start clipboard monitoring daemon\n"
+              << "  tray            Start system tray icon\n"
+              << "  ocr             Launch screenshot OCR\n"
+              << "  picker          Launch color picker\n"
+              << "  cursor-finder   Spotlight your mouse cursor\n"
+              << "  help            Show this help message\n";
 }
 
 int main(int argc, char* argv[]) {
@@ -38,6 +40,8 @@ int main(int argc, char* argv[]) {
         runOCR(argc - 1, argv + 1);
     } else if (cmd == "picker") {
         runPicker(argc - 1, argv + 1);
+    } else if (cmd == "cursor-finder") {
+        runCursorFinder(argc - 1, argv + 1);
     } else {
         std::cerr << "Unknown command: " << cmd << "\n";
         printHelp();
