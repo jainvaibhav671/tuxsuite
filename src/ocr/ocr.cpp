@@ -185,7 +185,7 @@ private:
 
 void runOCR(int argc, char* argv[]) {
     QApplication app(argc, argv);
-    app.setApplicationName("power-ocr");
+    app.setApplicationName("tuxsuite-ocr");
 
     OCRWindow window;
     window.show();

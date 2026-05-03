@@ -213,7 +213,7 @@ private:
 
 void runPicker(int argc, char* argv[]) {
     QApplication app(argc, argv);
-    app.setApplicationName("power-picker");
+    app.setApplicationName("tuxsuite-picker");
 
     PickerWindow window;
     window.show();

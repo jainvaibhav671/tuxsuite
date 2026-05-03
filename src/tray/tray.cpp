@@ -236,7 +236,7 @@ private:
 
 void runTray(int argc, char* argv[]) {
     QApplication app(argc, argv);
-    app.setApplicationName("power-tray");
+    app.setApplicationName("tuxsuite-tray");
     app.setQuitOnLastWindowClosed(false);
 
     TrayApp tray;

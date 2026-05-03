@@ -6,7 +6,7 @@ void runOCR(int argc, char* argv[]);
 void runPicker(int argc, char* argv[]);
 
 static void printHelp() {
-    std::cout << "PowerCLI - PowerToys for Linux\n"
+    std::cout << "TuxSuite - PowerToys for Linux\n"
               << "\n"
               << "Usage: power <command>\n"
               << "\n"

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(PowerCLI VERSION 0.1.0 LANGUAGES CXX)
+project(TuxSuite VERSION 0.1.0 LANGUAGES CXX)
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 
@@ -44,3 +44,6 @@ endif()
 if(LEPTONICA_LIBRARY)
     target_link_libraries(power PRIVATE ${LEPTONICA_LIBRARY})
 endif()
+
+install(TARGETS power DESTINATION bin)
+install(FILES systemd/power-daemon.service systemd/power-tray.service DESTINATION lib/systemd/user)

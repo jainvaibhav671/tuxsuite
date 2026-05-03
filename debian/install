@@ -1,0 +1,2 @@
+power usr/bin
+systemd/*.service lib/systemd/user

@@ -165,7 +165,7 @@ private:
 
 void runDaemon(int argc, char* argv[]) {
     QApplication app(argc, argv);
-    app.setApplicationName("power-daemon");
+    app.setApplicationName("tuxsuite-daemon");
     app.setOrganizationName("powercli");
 
     QString dbPath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);

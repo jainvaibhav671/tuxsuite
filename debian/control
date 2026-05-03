@@ -1,0 +1,17 @@
+Source: tuxsuite
+Section: utils
+Priority: optional
+Maintainer: TuxSuite Maintainers <tuxsuite@example.com>
+Build-Depends: debhelper-compat (= 13), cmake, qt6-base-dev, libtesseract-dev, libsqlite3-dev
+Rules-Requires-Root: no
+Standards-Version: 4.7.0
+
+Package: tuxsuite
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Description: PowerToys-style utilities for Linux
+ TuxSuite provides desktop utilities including:
+  - Clipboard monitoring daemon with D-Bus API
+  - System tray icon with clipboard history
+  - Screenshot OCR (Tesseract)
+  - Color picker with magnifier overlay
